@@ -705,29 +705,8 @@ function loadUserProfile() {
     
     if (!nameSpan || !avatarDiv) return;
     
-    // Load from localStorage or default to 'Vincent'
-    let username = localStorage.getItem('stokes_username') || 'Vincent';
-    nameSpan.textContent = username;
-    avatarDiv.textContent = username.charAt(0).toUpperCase();
-    
-    // Event listener when user finishes editing the name
-    nameSpan.addEventListener('blur', () => {
-        let newName = nameSpan.textContent.trim();
-        if (!newName) {
-            newName = 'Vincent';
-            nameSpan.textContent = newName;
-        }
-        localStorage.setItem('stokes_username', newName);
-        avatarDiv.textContent = newName.charAt(0).toUpperCase();
-    });
-    
-    // Handle Enter key on contenteditable
-    nameSpan.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            nameSpan.blur();
-        }
-    });
+    nameSpan.textContent = 'VincentYang 文';
+    avatarDiv.textContent = 'V';
 }
 
 // Holding PnL backtesting simulation
