@@ -372,21 +372,45 @@ def get_stock_data():
             news = stock.news
             if news:
                 for item in news[:8]: # Get up to 8 news articles
-                    title = item.get('title', '')
-                    pub_time = item.get('providerPublishTime')
-                    time_formatted = ""
-                    if pub_time:
-                        time_formatted = pd.to_datetime(pub_time, unit='s').strftime('%Y-%m-%d %H:%M')
+                    content = item.get('content', item)
+                    title = content.get('title', '')
+                    if not title:
+                        continue
+                    
+                    provider = content.get('provider', {})
+                    if isinstance(provider, dict):
+                        publisher = provider.get('displayName', 'Unknown')
+                    else:
+                        publisher = content.get('publisher', 'Unknown')
+                        
+                    canonical_url = content.get('canonicalUrl', {})
+                    if isinstance(canonical_url, dict):
+                        link = canonical_url.get('url', '#')
+                    else:
+                        link = content.get('link', '#')
+                        
+                    pub_date = content.get('pubDate')
+                    if pub_date:
+                        try:
+                            time_formatted = pd.to_datetime(pub_date).strftime('%Y-%m-%d %H:%M')
+                        except:
+                            time_formatted = ""
+                    else:
+                        pub_time = content.get('providerPublishTime')
+                        if pub_time:
+                            time_formatted = pd.to_datetime(pub_time, unit='s').strftime('%Y-%m-%d %H:%M')
+                        else:
+                            time_formatted = ""
                     
                     news_list.append({
                         "title": title,
-                        "publisher": item.get('publisher', 'Unknown'),
-                        "link": item.get('link', '#'),
+                        "publisher": publisher,
+                        "link": link,
                         "time": time_formatted,
                         "sentiment": analyze_sentiment(title)
                     })
-        except Exception:
-            pass # Fallback to empty list if news fails
+        except Exception as ex:
+            print("News error:", ex)
             
         # 4. Monte Carlo Simulation for future 30 days
         mc_sample = history['Close'].tail(252)
