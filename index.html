@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stokes - 智能股票趨勢分析儀表板</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Load TradingView Lightweight Charts -->
+    <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.321.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="logo-section">
+                <i data-lucide="trending-up" class="logo-icon" width="36" height="36"></i>
+                <h1>Stokes</h1>
+            </div>
+            
+            <!-- Search Ticker -->
+            <div class="search-container">
+                <form id="search-form">
+                    <div class="search-wrapper">
+                        <i data-lucide="search" class="search-icon" width="20" height="20"></i>
+                        <input type="text" id="search-input" class="search-input" placeholder="請輸入股票代號 (如 AAPL, TSLA, 2330.TW)..." required autocomplete="off">
+                        <button type="submit" class="search-btn">
+                            <span>分析</span>
+                            <i data-lucide="sparkles" width="16" height="16"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- User Profile (Editable Name) -->
+            <div class="user-profile">
+                <div class="avatar" id="user-avatar">V</div>
+                <span id="user-name" contenteditable="true" title="點擊修改名字">Vincent</span>
+            </div>
+        </header>
+
+        <!-- Watchlist / Search History -->
+        <div id="watchlist-bar" class="watchlist-bar">
+            <!-- Dynamically populated -->
+        </div>
+
+        <!-- Global Error Area -->
+        <div id="error-container" class="error-message hidden">
+            <i data-lucide="alert-triangle" width="20" height="20"></i>
+            <span id="error-text">錯誤訊息</span>
+        </div>
+
+        <!-- Welcome View (Default State) -->
+        <div id="welcome-view" class="glass-card welcome-state">
+            <i data-lucide="line-chart" class="welcome-icon" width="64" height="64"></i>
+            <h2>開始您的智能股票趨勢分析</h2>
+            <p>請在上方搜尋欄輸入任何美股或台股代號（例如：美股 AAPL, TSLA, NVDA 或台股 2330.TW, 2454.TW），我們將即時為您載入 K 線圖並依據技術指標計算買賣點建議。</p>
+            <div class="ticker-suggestions">
+                <button type="button" class="suggestion-btn" onclick="quickSearch('AAPL')">AAPL (Apple)</button>
+                <button type="button" class="suggestion-btn" onclick="quickSearch('TSLA')">TSLA (Tesla)</button>
+                <button type="button" class="suggestion-btn" onclick="quickSearch('NVDA')">NVDA (NVIDIA)</button>
+                <button type="button" class="suggestion-btn" onclick="quickSearch('2330.TW')">2330.TW (台積電)</button>
+            </div>
+        </div>
+
+        <!-- Dashboard Content Grid -->
+        <div id="dashboard-content" class="dashboard-grid hidden">
+            
+            <!-- Left Main Panel (Header, K-Line Chart, Technical Gauges) -->
+            <main class="main-panel">
+                
+                <!-- Stock Overview -->
+                <section class="glass-card fade-in">
+                    <div class="stock-header">
+                        <div class="stock-title">
+                            <h2>
+                                <span id="info-name">Company Name</span>
+                                <span id="info-ticker" class="stock-symbol">AAPL</span>
+                            </h2>
+                            <p class="stock-subtitle">
+                                <span id="info-sector">科技業</span> · 
+                                <span id="info-industry">消費性電子</span> · 
+                                幣別: <span id="info-currency">USD</span>
+                            </p>
+                        </div>
+                        
+                        <div class="stock-price-block">
+                            <div id="info-price" class="stock-price">$180.00</div>
+                            <div id="info-change" class="price-change up">
+                                <i data-lucide="trending-up" width="16" height="16"></i>
+                                <span>+2.50 (+1.41%)</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Buy/Sell/Hold Rating Panel -->
+                    <div class="recommendation-container">
+                        <span class="rec-title">AI 技術分析建議</span>
+                        <div id="rec-badge" class="rec-badge success">
+                            <i data-lucide="sparkles" width="20" height="20"></i>
+                            <span id="rec-text">強烈買入</span>
+                        </div>
+                        
+                        <!-- Short Term / Long Term -->
+                        <div class="term-recommendations">
+                            <div class="term-rec-item">
+                                <span class="term-rec-label">短期 (1-2週)</span>
+                                <span id="rec-short-term" class="signal-badge success">買入</span>
+                            </div>
+                            <div class="term-rec-item">
+                                <span class="term-rec-label">長期 (3-6月)</span>
+                                <span id="rec-long-term" class="signal-badge warning">持股</span>
+                            </div>
+                        </div>
+
+                        <button id="watchlist-toggle-btn" class="suggestion-btn" style="margin-left: auto; display: flex; align-items: center; gap: 0.5rem;">
+                            <i data-lucide="star" width="16" height="16"></i>
+                            <span id="watchlist-toggle-text">加入自選</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Interactive K-Line Chart -->
+                <section class="glass-card chart-card fade-in" style="animation-delay: 0.1s;">
+                    <div class="chart-header">
+                        <div class="chart-title">股價 K 線與移動平均線</div>
+                        <div class="timeframe-selector">
+                            <button type="button" class="timeframe-btn" data-period="1mo">1 個月</button>
+                            <button type="button" class="timeframe-btn" data-period="3mo">3 個月</button>
+                            <button type="button" class="timeframe-btn" data-period="6mo">6 個月</button>
+                            <button type="button" class="timeframe-btn active" data-period="1y">1 年</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Timeframe and chart rendering target -->
+                    <div id="chart-viewport" class="chart-viewport">
+                        <!-- Chart goes here -->
+                    </div>
+                    
+                    <!-- Chart Legends -->
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <span class="legend-color" style="background-color: var(--color-primary);"></span>
+                            <span>20-day SMA</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background-color: var(--color-secondary);"></span>
+                            <span>50-day SMA</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background-color: #f43f5e;"></span>
+                            <span>200-day SMA</span>
+                        </div>
+                        <button id="toggle-ma-btn" class="suggestion-btn" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; margin-left: auto;">
+                            隱藏均線
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Technical Gauges and Meters -->
+                <section class="glass-card fade-in" style="animation-delay: 0.2s;">
+                    <div class="chart-title" style="margin-bottom: 1rem;">動態技術指標儀表</div>
+                    <div class="gauges-grid">
+                        
+                        <!-- RSI Gauge -->
+                        <div class="gauge-box">
+                            <span class="gauge-title">RSI (14) 相對強弱指標</span>
+                            <div class="rsi-meter-container">
+                                <div class="rsi-track">
+                                    <div id="rsi-pointer" class="rsi-pointer" style="left: 50%;"></div>
+                                </div>
+                                <div class="rsi-labels">
+                                    <span>超賣 (0-30)</span>
+                                    <span>中性 (30-70)</span>
+                                    <span>超買 (70-100)</span>
+                                </div>
+                            </div>
+                            <div id="rsi-value" class="rsi-value-display">50.0</div>
+                            <span id="rsi-status" class="signal-badge" style="margin-top: 0.5rem;">中性</span>
+                        </div>
+                        
+                        <!-- MACD Gauge -->
+                        <div class="gauge-box">
+                            <span class="gauge-title">MACD 指標動能</span>
+                            <div id="macd-bars" class="macd-bar-chart">
+                                <!-- Bars created dynamically -->
+                            </div>
+                            <div class="macd-value-display">
+                                <div>DIF: <span id="macd-dif" style="color: var(--color-secondary);">0.00</span></div>
+                                <div>DEA: <span id="macd-dea" style="color: var(--color-warning);">0.00</span></div>
+                            </div>
+                            <div id="macd-hist" class="macd-label-mini" style="margin-top: 0.25rem;">柱狀值: 0.00</div>
+                            <span id="macd-status" class="signal-badge" style="margin-top: 0.5rem;">中性</span>
+                        </div>
+                        
+                    </div>
+                </section>
+
+                <!-- Future Prediction Section -->
+                <section class="glass-card fade-in" style="animation-delay: 0.25s; margin-top: 1.5rem;">
+                    <div class="prediction-header">
+                        <div class="chart-title">蒙地卡羅未來 30 天股價走勢模擬</div>
+                        <div class="predict-prob-badge">
+                            上漲機率: <span id="pred-prob-up" class="success-text">--%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="predict-summary-grid">
+                        <div class="predict-stat">
+                            <div class="predict-stat-label">悲觀區間 (P10)</div>
+                            <div id="pred-p10" class="predict-stat-value danger-text">$--</div>
+                        </div>
+                        <div class="predict-stat">
+                            <div class="predict-stat-label">預期均值 (Mean)</div>
+                            <div id="pred-mean" class="predict-stat-value secondary-text">$--</div>
+                        </div>
+                        <div class="predict-stat">
+                            <div class="predict-stat-label">樂觀區間 (P90)</div>
+                            <div id="pred-p90" class="predict-stat-value success-text">$--</div>
+                        </div>
+                    </div>
+                    
+                    <div class="prediction-chart-container">
+                        <div id="prediction-chart-viewport" class="prediction-chart-viewport"></div>
+                    </div>
+                    
+                    <p class="prediction-disclaimer">
+                        ⚠️ 註：此預測基於該股票過去一年的日報酬率與波動度進行 500 次幾何布朗運動（Geometric Brownian Motion）隨機路徑模擬。圖中顯示 10% 悲觀估計、90% 樂觀估計及預期平均路徑。此為統計機率參考，不構成實際投資建議。
+                    </p>
+                </section>
+                
+            </main>
+
+            <!-- Right Sidebar Panel (Key stats, Signals Breakdown, Stock News) -->
+            <aside class="side-panel">
+                
+                <!-- Key Stats -->
+                <section class="glass-card fade-in" style="animation-delay: 0.15s;">
+                    <div class="chart-title" style="margin-bottom: 0.75rem;">今日交易數據</div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">開盤價</div>
+                            <div id="stat-open" class="stat-value">$178.50</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">昨日收盤</div>
+                            <div id="stat-prev-close" class="stat-value">$177.50</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">今日最高</div>
+                            <div id="stat-high" class="stat-value">$182.00</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">今日最低</div>
+                            <div id="stat-low" class="stat-value">$177.00</div>
+                        </div>
+                        <div class="stat-item" style="grid-column: span 2;">
+                            <div class="stat-label">成交量</div>
+                            <div id="stat-volume" class="stat-value">52,430,200</div>
+                        </div>
+                        <div class="stat-item" style="grid-column: span 2; border-bottom: none;">
+                            <div class="stat-label">市值</div>
+                            <div id="stat-market-cap" class="stat-value">$2.85T</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Holding Simulator Calculator -->
+                <section class="glass-card fade-in" style="animation-delay: 0.2s;">
+                    <div class="chart-title" style="margin-bottom: 0.75rem;">持股回測模擬器</div>
+                    <div class="simulator-input-group">
+                        <label for="sim-principal" class="stat-label">模擬投資金額：</label>
+                        <div class="sim-input-wrapper">
+                            <input type="number" id="sim-principal" value="10000" min="100" step="100">
+                            <span id="sim-currency-label">USD</span>
+                        </div>
+                    </div>
+                    
+                    <div class="sim-results">
+                        <!-- Short term -->
+                        <div class="sim-result-card">
+                            <div class="sim-period-title">短期持有 (1個月前至今)</div>
+                            <div class="sim-stats">
+                                <div id="sim-st-roi" class="sim-roi">+0.00%</div>
+                                <div id="sim-st-pnl" class="sim-pnl">獲利: +$0.00</div>
+                            </div>
+                            <div class="sim-muted-text">原始股價: <span id="sim-st-price-old">$0.00</span> ➔ 現價: <span id="sim-st-price-new">$0.00</span></div>
+                        </div>
+                        
+                        <!-- Long term -->
+                        <div class="sim-result-card" style="margin-top: 0.75rem;">
+                            <div class="sim-period-title">長期持有 (1年前至今)</div>
+                            <div class="sim-stats">
+                                <div id="sim-lt-roi" class="sim-roi">+0.00%</div>
+                                <div id="sim-lt-pnl" class="sim-pnl">獲利: +$0.00</div>
+                            </div>
+                            <div class="sim-muted-text">原始股價: <span id="sim-lt-price-old">$0.00</span> ➔ 現價: <span id="sim-lt-price-new">$0.00</span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Technical Recommendation Checklist -->
+                <section class="glass-card checklist-card fade-in" style="animation-delay: 0.25s;">
+                    <h3>趨勢分析核對清單</h3>
+                    <div id="checklist-items" class="checklist-items">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </section>
+
+                <!-- Stock News & Sentiment Analysis -->
+                <section class="glass-card news-card fade-in" style="animation-delay: 0.35s;">
+                    <h3>相關趨勢消息輿情</h3>
+                    <div id="news-items" class="news-items">
+                        <!-- News items render here -->
+                    </div>
+                </section>
+
+            </aside>
+        </div>
+
+        <!-- Global Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay">
+            <div class="spinner"></div>
+            <div id="loading-text" class="loading-text">正在讀取 Yahoo Finance 股票數據...</div>
+        </div>
+    </div>
+
+    <!-- Script Entry Point -->
+    <script src="app.js"></script>
+</body>
+</html>
